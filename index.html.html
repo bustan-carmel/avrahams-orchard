@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>בוסתן אברהם - ניהול חכם</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="בוסתן אברהם">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/color/512/citrus.png">
+    <link rel="icon" href="https://img.icons8.com/color/512/citrus.png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --forest: #2D5A27; --sun: #FFD700; --cream: #FDFCF8; }
+        body { margin: 0; font-family: sans-serif; background: var(--cream); color: #333; }
+        .bg-fixed { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+                    background: linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0.7)), 
+                    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1000'); background-size: cover; }
+        header { background: var(--forest); color: var(--sun); padding: 15px; position: sticky; top: 0; z-index: 1000; text-align: center; }
+        .sidebar { position: fixed; right: -280px; width: 260px; height: 100%; background: var(--forest); transition: 0.3s; z-index: 2000; padding-top: 20px; }
+        .sidebar.active { right: 0; }
+        .sidebar a { display: block; padding: 15px; color: white; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .container { padding: 15px; max-width: 600px; margin: auto; }
+        .section { display: none; } .section.active { display: block; }
+        .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .grid-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .cat-card { background: var(--forest); color: white; padding: 25px 10px; border-radius: 12px; text-align: center; font-weight: bold; cursor: pointer; }
+        .tree-row { background: white; padding: 15px; margin-bottom: 8px; border-radius: 8px; border-right: 5px solid var(--forest); display: flex; justify-content: space-between; align-items: center; }
+        .editable { border: 1px dashed transparent; min-height: 1.2em; }
+        .admin-active .editable { border-color: var(--sun); background: rgba(255,215,0,0.1); }
+        .admin-only { display: none; } .admin-active .admin-only { display: block; }
+        .ripe-scroll { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 10px; }
+        .ripe-item { background: var(--sun); padding: 5px 15px; border-radius: 20px; font-weight: bold; white-space: nowrap; }
+        .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        input:checked + .slider { background-color: var(--forest); }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider:before { transform: translateX(26px); }
+    </style>
+</head>
+<body>
+<div class="bg-fixed"></div>
+<div id="sidebar" class="sidebar">
+    <a href="#" onclick="nav('home')">🏡 דף הבית</a>
+    <a href="#" onclick="nav('about')">📖 אודות הבוסתן</a>
+    <a href="#" onclick="nav('activities')">🌿 פעילויות חינוכיות</a>
+    <a href="#" onclick="nav('worklog')">📋 יומן עבודה קולקטיבי</a>
+    <a href="#" onclick="nav('contact')">📞 צור קשר</a>
+    <hr>
+    <a href="#" id="loginBtn" onclick="login()">🔐 כניסת מנהל</a>
+    <a href="#" id="logoutBtn" style="display:none;" onclick="logout()">🔓 יציאה מעריכה</a>
+</div>
+
+<header>
+    <div onclick="toggleSidebar()" style="cursor:pointer; font-size: 24px; position: absolute; right: 15px;">☰</div>
+    <span id="SiteTitle" class="editable" onblur="updateC('SiteTitle', this.innerText)">בוסתן אברהם</span>
+</header>
+
+<div class="container">
+    <div id="section-home" class="section active">
+        <div class="card">
+            <p id="HomeIntro" class="editable" onblur="updateC('HomeIntro', this.innerText)">טוען תקציר...</p>
+            <button onclick="nav('about')">קרא עוד</button>
+        </div>
+        <h3>🍓 פירות בשלים עכשיו:</h3>
+        <div id="ripe-now" class="ripe-scroll"></div>
+        <input type="text" id="search" placeholder="חפש עץ..." onkeyup="searchTrees()" style="width:100%; padding:12px; border-radius:25px; border:1px solid var(--forest); margin: 15px 0;">
+        <div id="cats-grid" class="grid-cats"></div>
+    </div>
+
+    <div id="section-list" class="section">
+        <button onclick="nav('home')">⬅️ חזור</button>
+        <h2 id="current-cat-name"></h2>
+        <button class="admin-only" onclick="addTree()" style="background:var(--sun); border:none; padding:8px; border-radius:8px; margin-bottom:10px;">➕ הוסף עץ לקטגוריה זו</button>
+        <div id="tree-list-container"></div>
+    </div>
+
+    <div id="section-tree" class="section">
+        <div id="tree-detail-content"></div>
+    </div>
+
+    <div id="section-about" class="section">
+        <div class="card">
+            <h2>📖 אודות הבוסתן</h2>
+            <div id="AboutFull" class="editable" onblur="updateC('AboutFull', this.innerHTML)">כאן ניתן להוסיף מלל ארוך...</div>
+            <button class="admin-only" onclick="addDynamicCol('About')">➕ הוסף עמודת מידע</button>
+            <div id="dyn-About"></div>
+        </div>
+    </div>
+
+    <div id="section-activities" class="section">
+        <h2>🌿 פעילויות חינוכיות</h2>
+        <button class="admin-only" onclick="addDynamicCol('Act')">➕ הוסף עמודת פעילות</button>
+        <div id="dyn-Act"></div>
+    </div>
+
+    <div id="section-worklog" class="section">
+        <h2>📋 יומן עבודה קולקטיבי</h2>
+        <div id="collective-log"></div>
+    </div>
+
+    <div id="section-contact" class="section">
+        <h2>📞 צור קשר</h2>
+        <div id="dyn-Contact"></div>
+        <button class="admin-only" onclick="addDynamicCol('Contact')">➕ הוסף פרט קשר</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby5YeKOUI_iCEopHrXAG6mjE6VFryrXQRgUkEB4Nh6kmZtft-WVBWMS1_lu7ZPYk2Gi/exec';
+    let appData = { trees: [], content: {} };
+    let isAdmin = false;
+
+    async function fetchData() {
+        const res = await fetch(SCRIPT_URL);
+        appData = await res.json();
+        renderHome();
+        renderDynamicSections();
+    }
+
+    function renderHome() {
+        const ripe = appData.trees.slice(1).filter(t => t[7] === "TRUE" || t[7] === true);
+        document.getElementById('ripe-now').innerHTML = ripe.map(t => `<div class="ripe-item">${t[0]}</div>`).join('');
+        const cats = [...new Set(appData.trees.slice(1).map(t => t[1]))];
+        document.getElementById('cats-grid').innerHTML = cats.map(c => `<div class="cat-card" onclick="showCat('${c}')">${c}</div>`).join('');
+        if(appData.content.HomeIntro) document.getElementById('HomeIntro').innerText = appData.content.HomeIntro;
+    }
+
+    function showCat(cat) {
+        document.getElementById('current-cat-name').innerText = cat;
+        const trees = appData.trees.slice(1).filter(t => t[1] === cat);
+        document.getElementById('tree-list-container').innerHTML = trees.map(t => `
+            <div class="tree-row">
+                <span onclick="viewTree('${t[0]}')" style="flex-grow:1; cursor:pointer;"><strong>${t[0]}</strong></span>
+                <button class="admin-only" onclick="deleteTree('${t[0]}')" style="background:red; color:white; border:none; padding:5px; border-radius:5px;">🗑️</button>
+            </div>
+        `).join('');
+        nav('list');
+    }
+
+    function viewTree(name) {
+        const t = appData.trees.find(x => x[0] === name);
+        document.getElementById('tree-detail-content').innerHTML = `
+            <button onclick="nav('list')">⬅️ חזור לרשימה</button>
+            <div class="card" style="margin-top:10px;">
+                <img src="${t[8] || 'https://via.placeholder.com/400'}" style="width:100%; border-radius:10px;">
+                <div class="admin-only"><small>לינק לתמונה:</small><div class="editable" onblur="updateT('${t[0]}',8,this.innerText)">${t[8]}</div></div>
+                <h1>${t[0]}</h1>
+                <div class="admin-only">בשל? <label class="switch"><input type="checkbox" ${t[7]=='TRUE'?'checked':''} onchange="updateT('${t[0]}',7,this.checked.toString().toUpperCase())"><span class="slider"></span></label></div>
+                <p><strong>משפחה:</strong> <span class="editable" onblur="updateT('${t[0]}',1,this.innerText)">${t[1]}</span></p>
+                <p><strong>מידע:</strong> <span class="editable" onblur="updateT('${t[0]}',3,this.innerText)">${t[3]}</span></p>
+                <hr>
+                <h3>📋 יומן עבודה</h3>
+                <div class="editable" onfocus="if(this.innerText==='תיעוד...') this.innerText=''" onblur="if(this.innerText!=='') updateT('${t[0]}', 9, this.innerText)">${t[9] || 'תיעוד...'}</div>
+            </div>
+        `;
+        nav('tree');
+        if(isAdmin) document.querySelectorAll('.editable').forEach(e => e.contentEditable = true);
+    }
+
+    function renderDynamicSections() {
+        ['About', 'Act', 'Contact'].forEach(type => {
+            const container = document.getElementById('dyn-' + type);
+            container.innerHTML = '';
+            Object.keys(appData.content).filter(k => k.startsWith(type + '_')).forEach(key => {
+                container.innerHTML += `<div class="card"><h4 class="editable" onblur="updateC('${key}', this.innerText)">${appData.content[key]}</h4></div>`;
+            });
+        });
+        document.getElementById('collective-log').innerHTML = appData.trees.slice(1).filter(t => t[9]).map(t => `<div class="tree-row"><strong>${t[0]}:</strong> ${t[9]}</div>`).join('');
+    }
+
+    function addDynamicCol(type) {
+        const id = type + '_' + Date.now();
+        updateC(id, 'עמודה חדשה - לחץ לערוך');
+        location.reload();
+    }
+
+    async function addTree() {
+        const cat = document.getElementById('current-cat-name').innerText;
+        const name = prompt("שם העץ:");
+        if(name) { await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'addTree', treeName: name, category: cat})}); location.reload(); }
+    }
+
+    async function deleteTree(name) {
+        if(confirm("למחוק את " + name + "?")) { await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'deleteTree', treeName: name})}); location.reload(); }
+    }
+
+    function login() {
+        if(prompt("סיסמה:") === "3780") {
+            isAdmin = true;
+            document.body.classList.add('admin-active');
+            document.querySelectorAll('.editable').forEach(e => e.contentEditable = true);
+            document.getElementById('logoutBtn').style.display = 'block';
+            document.getElementById('loginBtn').style.display = 'none';
+        }
+    }
+
+    function logout() { isAdmin = false; document.body.classList.remove('admin-active'); location.reload(); }
+    async function updateC(k, v) { if(isAdmin) await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'updateContent', key: k, value: v})}); }
+    async function updateT(n, c, v) { if(isAdmin) await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'updateTree', treeName: n, col: c, value: v})}); }
+    function nav(id) { document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); document.getElementById('section-' + id).classList.add('active'); toggleSidebar(false); }
+    function toggleSidebar(f) { document.getElementById('sidebar').classList[f===false?'remove':'toggle']('active'); }
+    fetchData();
+</script>
+</body>
+</html>
